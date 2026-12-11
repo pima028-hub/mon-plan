@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest';
+import { PLAN_V7 } from '../../src/core/foods';
+import { applyEdit, effectiveDay, exportJson, importJson, initialState, load, resetToV7, save } from '../../src/core/store';
+
+const lun = new Date(2026, 11, 14, 9);
+const lunSuivant = new Date(2026, 11, 21, 9);
+
+function memStorage(): Storage {
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: () => null, get length() { return m.size; } };
+}
+const brokenStorage = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('quota'); } } as unknown as Storage;
+
+function edited(s = initialState(), date = lun) {
+  const d = structuredClone(effectiveDay(s, date));
+  d.meals[0].items[0][1] = 999;
+  return d;
+}
+
+test('aujourd’hui seulement : le plan ne bouge pas, la semaine suivante non plus', () => {
+  const s1 = applyEdit(initialState(), lun, edited(), 'today');
+  expect(effectiveDay(s1, lun).meals[0].items[0][1]).toBe(999);
+  expect(s1.plan[0].meals[0].items[0][1]).not.toBe(999);
+  expect(effectiveDay(s1, lunSuivant).meals[0].items[0][1]).not.toBe(999);
+});
+test('toujours : tous les lundis', () => {
+  const s1 = applyEdit(initialState(), lun, edited(), 'always');
+  expect(effectiveDay(s1, lunSuivant).meals[0].items[0][1]).toBe(999);
+  expect(effectiveDay(s1, new Date(2026, 11, 15)).meals[0].items[0][1]).not.toBe(999);
+});
+test('toujours après aujourd’hui : l’override du jour disparaît', () => {
+  const s1 = applyEdit(initialState(), lun, edited(), 'today');
+  const d = edited(s1); d.meals[0].items[0][1] = 111;
+  const s2 = applyEdit(s1, lun, d, 'always');
+  expect(Object.keys(s2.overrides)).toEqual([]);
+  expect(effectiveDay(s2, lun).meals[0].items[0][1]).toBe(111);
+});
+test('le plan v7 d’origine n’est jamais modifié', () => {
+  const before = JSON.stringify(PLAN_V7);
+  applyEdit(initialState(), lun, edited(), 'always');
+  expect(JSON.stringify(PLAN_V7)).toBe(before);
+});
+test('les overrides de plus de 7 jours sont purgés', () => {
+  const s1 = applyEdit(initialState(), new Date(2026, 11, 1, 9), edited(initialState(), new Date(2026, 11, 1)), 'today');
+  const s2 = applyEdit(s1, lun, edited(s1), 'today');
+  expect(Object.keys(s2.overrides)).toEqual(['2026-12-14']);
+});
+test('sauvegarde puis rechargement', () => {
+  const st = memStorage();
+  const s1 = applyEdit(initialState(), lun, edited(), 'always');
+  expect(save(s1, st)).toBe(true);
+  const r = load(st);
+  expect(r.storageOk).toBe(true);
+  expect(r.state).toEqual(s1);
+});
+test('stockage cassé : save → false, load → état initial + storageOk false', () => {
+  expect(save(initialState(), brokenStorage)).toBe(false);
+  const r = load(brokenStorage);
+  expect(r.storageOk).toBe(false);
+  expect(r.state).toEqual(initialState());
+});
+test('stockage contenant n’importe quoi : état initial, sans planter', () => {
+  const st = memStorage(); st.setItem('monplan.v1', '{pas du json');
+  expect(load(st).state).toEqual(initialState());
+});
+test('import invalide : refusé, message clair', () => {
+  expect(importJson('{"foo":1}')).toEqual({ ok: false, error: 'Ce fichier n’est pas une sauvegarde Mon plan.' });
+  expect(importJson('pas du json').ok).toBe(false);
+  const bad = JSON.parse(exportJson(initialState())); bad.plan[0].meals[0].items[0] = ['Banane', 'beaucoup'];
+  expect(importJson(JSON.stringify(bad)).ok).toBe(false);
+});
+test('import d’une version inconnue : refusé', () => {
+  const r = importJson(JSON.stringify({ ...initialState(), version: 2 }));
+  expect(r).toEqual({ ok: false, error: 'Cette sauvegarde vient d’une autre version de l’app.' });
+});
+test('aller-retour export → import identique', () => {
+  const s = applyEdit(initialState(), lun, edited(), 'today');
+  const r = importJson(exportJson(s));
+  expect(r.ok && r.state).toEqual(s);
+});
+test('resetToV7 garde les objectifs et le thème', () => {
+  const s = { ...applyEdit(initialState(), lun, edited(), 'always'), goals: { ...initialState().goals, p: 150 }, theme: 'dark' as const };
+  const r = resetToV7(s);
+  expect(r.plan).toEqual(PLAN_V7);
+  expect(r.overrides).toEqual({});
+  expect(r.goals.p).toBe(150);
+  expect(r.theme).toBe('dark');
+});

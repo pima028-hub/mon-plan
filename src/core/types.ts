@@ -37,3 +37,24 @@ export interface Totals {
   /** Noms des aliments absents de la table (comptés pour 0). */
   unknown: string[];
 }
+
+export interface Goals {
+  limit: number;
+  p: number;
+  lmin: number;
+  lmax: number;
+  grest: number;
+  gtrain: number;
+}
+
+export type Theme = 'auto' | 'light' | 'dark';
+
+export interface AppState {
+  version: 1;
+  /** Plan de la semaine tel que modifié par Pierre (index 0 = Lundi). */
+  plan: Day[];
+  /** Changements « aujourd'hui seulement », par date locale YYYY-MM-DD. */
+  overrides: Record<string, Day>;
+  goals: Goals;
+  theme: Theme;
+}
