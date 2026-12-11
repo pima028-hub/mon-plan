@@ -11,7 +11,9 @@ const hasCheat = (day: Day) => day.meals.some((m) => (m.cheat ?? 0) > 0);
 
 export interface DayCheck {
   totals: Totals;
+  /** Macros non contrôlées (cheat meal ou imprévu). */
   skip: boolean;
+  why: string;
   over: boolean;
   pOk: boolean;
   lOk: boolean;
@@ -19,15 +21,19 @@ export interface DayCheck {
   gTarget: number;
 }
 
-export function checkDay(day: Day, goals: Goals): DayCheck {
+/** `ctx.training` : séance du jour (sinon déduite du type du jour) ; `ctx.raceLoad` : J-2, J-1 ou J d'une course. */
+export function checkDay(day: Day, goals: Goals, ctx: { training?: boolean; raceLoad?: boolean } = {}): DayCheck {
   const totals = dayTotals(day);
-  const skip = hasCheat(day);
-  const gTarget = isTrainingType(day.type) ? goals.gtrain : goals.grest;
+  const cheat = hasCheat(day);
+  const skip = cheat || totals.imp > 0;
+  const training = ctx.training ?? isTrainingType(day.type);
+  const gTarget = ctx.raceLoad ? Math.round((goals.gtrain * 1.1) / 10) * 10 : training ? goals.gtrain : goals.grest;
   return {
     totals,
     skip,
     gTarget,
-    over: !skip && totals.k > goals.limit,
+    over: !cheat && totals.k > goals.limit,
+    why: cheat ? 'jour cheat meal' : totals.imp > 0 ? 'imprévu : macros inconnues' : '',
     pOk: skip || totals.p >= goals.p,
     lOk: skip || (totals.l >= goals.lmin && totals.l <= goals.lmax),
     gOk: skip || Math.abs(totals.c - gTarget) <= gTarget * 0.1,

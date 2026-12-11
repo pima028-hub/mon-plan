@@ -1,18 +1,33 @@
 import type { Change } from './changes';
 import { isoDate, weekdayIndex } from './dates';
-import { PLAN_V7 } from './foods';
+import { EXCL, PLAN_V7 } from './foods';
 import { DEFAULT_GOALS } from './goals';
-import type { AppState, Day } from './types';
+import { isRaceLoad, raceDay, raceRole } from './race';
+import { defaultSessions, isTrainingSession, sessionFor } from './session';
+import { DEFAULT_SUPPS } from './supps';
+import type { AppState, Day, Food, Session } from './types';
 
 export const STORAGE_KEY = 'monplan.v1';
 const KEEP_DAYS = 7;
 
 export function initialState(): AppState {
-  return { version: 1, plan: structuredClone(PLAN_V7), overrides: {}, goals: { ...DEFAULT_GOALS }, theme: 'auto' };
+  return {
+    version: 2, plan: structuredClone(PLAN_V7), overrides: {}, goals: { ...DEFAULT_GOALS }, theme: 'auto',
+    sessions: defaultSessions(PLAN_V7), sessOverrides: {}, race: null, excl: EXCL.slice(), customFoods: {},
+    favs: [], supps: structuredClone(DEFAULT_SUPPS), home: {}, hist: [], lastExport: null,
+  };
 }
 
+/** Le plan de la semaine pour cette date, adapté à la course s'il y en a une (sans les changements du jour). */
+export function plannedDay(s: AppState, date: Date): Day {
+  const base = s.plan[weekdayIndex(date)];
+  const role = raceRole(date, s.race);
+  return role ? raceDay(base, role, s.goals.limit).day : base;
+}
+
+/** Ce qui sera mangé à cette date : changements du jour, sinon le plan (adapté à la course). */
 export function effectiveDay(s: AppState, date: Date): Day {
-  return s.overrides[isoDate(date)] ?? s.plan[weekdayIndex(date)];
+  return s.overrides[isoDate(date)] ?? plannedDay(s, date);
 }
 
 function purge(overrides: Record<string, Day>, date: Date): Record<string, Day> {
@@ -63,7 +78,7 @@ export function applyChange(s: AppState, date: Date, change: Change, scope: 'tod
 }
 
 export function resetToV7(s: AppState): AppState {
-  return { ...s, plan: structuredClone(PLAN_V7), overrides: {} };
+  return { ...s, plan: structuredClone(PLAN_V7), overrides: {}, sessions: defaultSessions(PLAN_V7), sessOverrides: {} };
 }
 
 const NOT_OURS = 'Ce fichier n’est pas une sauvegarde Mon plan.';
@@ -80,14 +95,14 @@ export function exportJson(s: AppState): string {
 }
 
 export function importJson(text: string): { ok: true; state: AppState } | { ok: false; error: string } {
-  let d: Partial<AppState>;
+  let d: Partial<Omit<AppState, 'version'>> & { version?: number };
   try {
     d = JSON.parse(text);
   } catch {
     return { ok: false, error: NOT_OURS };
   }
   if (!d || typeof d !== 'object' || !('version' in d) || !('plan' in d)) return { ok: false, error: NOT_OURS };
-  if (d.version !== 1) return { ok: false, error: 'Cette sauvegarde vient d’une autre version de l’app.' };
+  if (d.version !== 1 && d.version !== 2) return { ok: false, error: 'Cette sauvegarde vient d’une autre version de l’app.' };
   if (!Array.isArray(d.plan) || d.plan.length !== 7 || !d.plan.every(validDay)) return { ok: false, error: 'Cette sauvegarde est abîmée : le plan est illisible.' };
   const overrides = d.overrides && typeof d.overrides === 'object' ? d.overrides : {};
   if (!Object.values(overrides).every(validDay)) return { ok: false, error: 'Cette sauvegarde est abîmée : le plan est illisible.' };
@@ -97,7 +112,20 @@ export function importJson(text: string): { ok: true; state: AppState } | { ok: 
     return [k, typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : v];
   })) as unknown as AppState['goals'];
   const theme = d.theme === 'light' || d.theme === 'dark' ? d.theme : 'auto';
-  return { ok: true, state: { version: 1, plan: d.plan, overrides, goals, theme } };
+  const base = initialState();
+  const arr = <T,>(x: unknown, fb: T[]): T[] => (Array.isArray(x) ? (x as T[]) : fb);
+  const obj = <T,>(x: unknown, fb: T): T => (x && typeof x === 'object' && !Array.isArray(x) ? (x as T) : fb);
+  const sessions = arr(d.sessions, defaultSessions(d.plan));
+  const state: AppState = {
+    version: 2, plan: d.plan, overrides, goals, theme,
+    sessions: sessions.length === 7 ? sessions : defaultSessions(d.plan),
+    sessOverrides: obj(d.sessOverrides, {}),
+    race: d.race && typeof d.race.date === 'string' && typeof d.race.time === 'number' ? d.race : null,
+    excl: arr(d.excl, base.excl), customFoods: obj<Record<string, Food>>(d.customFoods, {}),
+    favs: arr(d.favs, []), supps: arr(d.supps, base.supps), home: obj(d.home, {}), hist: arr(d.hist, []),
+    lastExport: typeof d.lastExport === 'string' ? d.lastExport : null,
+  };
+  return { ok: true, state };
 }
 
 export const UNREADABLE_KEY = 'monplan.v1.illisible';
@@ -123,4 +151,20 @@ export function save(s: AppState, storage: Storage = globalThis.localStorage): b
   } catch {
     return false;
   }
+}
+
+/** Séance changée pour ce jour seulement, ou pour tous les mêmes jours de la semaine. */
+export function setSession(s: AppState, date: Date, sess: Session, scope: 'today' | 'always'): AppState {
+  const key = isoDate(date);
+  const sessOverrides = { ...s.sessOverrides };
+  if (scope === 'today') return { ...s, sessOverrides: { ...sessOverrides, [key]: sess } };
+  delete sessOverrides[key];
+  const sessions = s.sessions.slice();
+  sessions[weekdayIndex(date)] = sess;
+  return { ...s, sessions, sessOverrides };
+}
+
+/** Contexte de contrôle des objectifs pour une date : séance et charge de course. */
+export function dayContext(s: AppState, date: Date): { training: boolean; raceLoad: boolean } {
+  return { training: isTrainingSession(sessionFor(s, date)), raceLoad: isRaceLoad(raceRole(date, s.race)) };
 }

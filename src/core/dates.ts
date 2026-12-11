@@ -33,3 +33,6 @@ export function parseGrams(input: string, previous: number): number {
   if (!Number.isFinite(n) || n <= 0) return previous;
   return Math.min(2000, n);
 }
+
+/** Même heure locale, `n` jours plus tard (midi pour éviter les changements d'heure). */
+export const addDays = (d: Date, n: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);

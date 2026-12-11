@@ -70,7 +70,7 @@ test('import invalide : refusé, message clair', () => {
   expect(importJson(JSON.stringify(bad)).ok).toBe(false);
 });
 test('import d’une version inconnue : refusé', () => {
-  const r = importJson(JSON.stringify({ ...initialState(), version: 2 }));
+  const r = importJson(JSON.stringify({ ...initialState(), version: 3 }));
   expect(r).toEqual({ ok: false, error: 'Cette sauvegarde vient d’une autre version de l’app.' });
 });
 test('aller-retour export → import identique', () => {
@@ -120,4 +120,19 @@ test('données illisibles : copie conservée et signalée', () => {
   expect(r.recovered).toBe(true);
   expect(st.getItem('monplan.v1.illisible')).toBe('{abîmé');
   expect(load(memStorage()).recovered).toBe(false);
+});
+
+test('sauvegarde v1 (jalon 1) : migrée en v2 sans perte', () => {
+  const v1 = { version: 1, plan: initialState().plan, overrides: {}, goals: { ...initialState().goals, p: 150 }, theme: 'dark' };
+  v1.plan[0].meals[0].items[0][1] = 999;
+  const r = importJson(JSON.stringify(v1));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  expect(r.state.version).toBe(2);
+  expect(r.state.plan[0].meals[0].items[0][1]).toBe(999);
+  expect(r.state.goals.p).toBe(150);
+  expect(r.state.theme).toBe('dark');
+  expect(r.state.sessions[2]).toEqual({ on: true, type: 'WOD', time: 17 * 60 });
+  expect(r.state.supps.length).toBe(6);
+  expect(r.state.excl).toContain('Truite');
 });

@@ -10,6 +10,16 @@ export const FOODS: Record<string, Food> = Object.fromEntries(
   ]),
 );
 
+const BUILTIN = new Set(Object.keys(FOODS));
+
+/** Ajoute (ou remplace) les aliments personnels de Pierre dans la table commune. */
+export function setCustomFoods(custom: Record<string, Food>): void {
+  for (const k of Object.keys(FOODS)) if (!BUILTIN.has(k)) delete FOODS[k];
+  for (const [k, f] of Object.entries(custom)) if (!BUILTIN.has(k)) FOODS[k] = f;
+}
+
+export const isBuiltin = (name: string) => BUILTIN.has(name);
+
 /** Plan v7, index 0 = Lundi. Ne jamais modifier : copier avec structuredClone. */
 export const PLAN_V7: Day[] = raw.D as unknown as Day[];
 

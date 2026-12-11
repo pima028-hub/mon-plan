@@ -47,3 +47,12 @@ export const removeItem = (mi: number, name: string, idx?: number): Change => (d
   next.meals[mi].items.splice(i, 1);
   return { day: next };
 };
+
+/** Remplace tout le contenu d'un repas (favori, variante). */
+export const replaceMeal = (mi: number, items: [string, number][]): Change => (day) => {
+  if (!day.meals[mi] || day.meals[mi].cheat) return { day };
+  const next = structuredClone(day);
+  next.meals[mi] = { ...next.meals[mi], items: structuredClone(items) };
+  delete next.meals[mi].imp; delete next.meals[mi].impItems; delete next.meals[mi].orig;
+  return { day: next };
+};
