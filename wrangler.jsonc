@@ -1,0 +1,6 @@
+{
+  // Site statique servi par Cloudflare (Workers Static Assets) : le dossier dist/ produit par `npm run build`.
+  "name": "mon-plan",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
