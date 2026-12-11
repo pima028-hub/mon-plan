@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { applyEdit, load, save } from '../core/store';
 import type { AppState } from '../core/types';
+import { Settings } from './Settings';
 import { Today } from './Today';
 
 const STORAGE_WARNING = 'Sauvegarde impossible sur cet appareil — exporte ton plan';
@@ -11,6 +12,7 @@ export function App() {
   const [storageOk, setStorageOk] = useState(boot.storageOk);
   const [now, setNow] = useState(() => new Date());
   const [toast, setToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<'today' | 'settings'>('today');
 
   useEffect(() => {
     const onVis = () => document.visibilityState === 'visible' && setNow(new Date());
@@ -40,7 +42,18 @@ export function App() {
   return (
     <div class="app">
       {!storageOk && <div class="banner" style={{ borderRadius: 0 }}>{STORAGE_WARNING}</div>}
-      <Today state={state} now={now} onEdit={(date, day, scope, msg) => update(applyEdit(state, date, day, scope), msg ?? (scope === 'today' ? "Modifié pour aujourd'hui" : 'Plan modifié'))} />
+      {tab === 'today' && <Today state={state} now={now} onEdit={(date, day, scope, msg) => update(applyEdit(state, date, day, scope), msg ?? (scope === 'today' ? "Modifié pour aujourd'hui" : 'Plan modifié'))} />}
+      {tab === 'settings' && <Settings state={state} now={now} storageOk={storageOk} onReplace={(s, msg) => update(s, msg)} />}
+      <nav class="tabs" aria-label="Onglets">
+        <button class={`tab ${tab === 'today' ? 'on' : ''}`} aria-pressed={tab === 'today'} onClick={() => setTab('today')}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+          Aujourd'hui
+        </button>
+        <button class={`tab ${tab === 'settings' ? 'on' : ''}`} aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" /></svg>
+          Réglages
+        </button>
+      </nav>
       {toast && <div class="toast" role="status">{toast}</div>}
     </div>
   );
