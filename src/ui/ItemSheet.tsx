@@ -3,7 +3,8 @@ import { parseGrams } from '../core/dates';
 import { EXCL, FAMILY_LABEL, FOODS } from '../core/foods';
 import { shortMealName } from '../core/goals';
 import { dayTotals, itemTotals } from '../core/nutrition';
-import { candidates, isoGrams, swapItem } from '../core/swap';
+import { addItem, removeItem, setGrams as changeGrams, swap, type Change } from '../core/changes';
+import { candidates, isoGrams } from '../core/swap';
 import type { Day } from '../core/types';
 import { fr, kcal, stateText } from './format';
 
@@ -16,7 +17,7 @@ interface Props {
   itemIndex: number | null;
   /** Faux si on regarde un autre jour que aujourd'hui : seule la portée « toujours » est possible. */
   isToday: boolean;
-  onApply: (day: Day, scope: Scope, message?: string) => void;
+  onApply: (change: Change, scope: Scope, message?: string) => void;
   onClose: () => void;
 }
 
@@ -44,28 +45,16 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, onApply, onClose
   };
 
   const g = parseGrams(grams, cur ? cur[1] : 100);
-  const result = useMemo((): { day: Day; note?: string } | null => {
+  const change = useMemo((): Change | null => {
     if (!pick) return null;
-    const next = structuredClone(day);
-    if (!cur) {
-      next.meals[mealIndex].items.push([pick, g]);
-      return { day: next };
-    }
-    if (pick === cur[0]) {
-      next.meals[mealIndex].items[itemIndex!] = [pick, g];
-      return { day: next };
-    }
-    const r = swapItem(meal, itemIndex!, pick, g);
-    next.meals[mealIndex] = r.meal;
-    return { day: next, note: r.oilNote };
-  }, [pick, g, day]);
+    if (!cur) return addItem(mealIndex, pick, g);
+    if (pick === cur[0]) return changeGrams(mealIndex, pick, g);
+    return swap(mealIndex, cur[0], pick, g);
+  }, [pick, g]);
+  const result = change ? change(day) : null;
 
   const delta = result ? dayTotals(result.day).k - dayTotals(day).k : 0;
-  const remove = () => {
-    const next = structuredClone(day);
-    next.meals[mealIndex].items.splice(itemIndex!, 1);
-    onApply(next, scope, `${cur![0]} retiré`);
-  };
+  const remove = () => onApply(removeItem(mealIndex, cur![0]), scope, `${cur![0]} retiré`);
   const scopeAll = `Tous les ${day.name.toLowerCase()}s`;
 
   return (
@@ -74,7 +63,7 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, onApply, onClose
         <div class="grab" />
         <div class="row">
           <button class="btn light" onClick={onClose}>Annuler</button>
-          <button class="btn" disabled={!result} style={{ opacity: result ? 1 : 0.4 }} onClick={() => result && onApply(result.day, scope, result.note)}>OK</button>
+          <button class="btn" disabled={!result} style={{ opacity: result ? 1 : 0.4 }} onClick={() => change && onApply(change, scope)}>OK</button>
         </div>
         <div>
           <div class="kicker">{shortMealName(meal.name)}</div>

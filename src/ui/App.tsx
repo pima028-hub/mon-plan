@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { applyEdit, load, save } from '../core/store';
+import { applyChange, load, save } from '../core/store';
 import type { AppState } from '../core/types';
 import { Settings } from './Settings';
 import { Today } from './Today';
@@ -42,7 +42,7 @@ export function App() {
   return (
     <div class="app">
       {!storageOk && <div class="banner" style={{ borderRadius: 0 }}>{STORAGE_WARNING}</div>}
-      {tab === 'today' && <Today state={state} now={now} onEdit={(date, day, scope, msg) => update(applyEdit(state, date, day, scope), msg ?? (scope === 'today' ? "Modifié pour aujourd'hui" : 'Plan modifié'))} />}
+      {tab === 'today' && <Today state={state} now={now} onEdit={(date, change, scope, msg) => { const r = applyChange(state, date, change, scope); update(r.state, r.note ?? msg ?? (scope === 'today' ? "Modifié pour aujourd'hui" : 'Plan modifié')); }} />}
       {tab === 'settings' && <Settings state={state} now={now} storageOk={storageOk} onReplace={(s, msg) => update(s, msg)} />}
       <nav class="tabs" aria-label="Onglets">
         <button class={`tab ${tab === 'today' ? 'on' : ''}`} aria-pressed={tab === 'today'} onClick={() => setTab('today')}>

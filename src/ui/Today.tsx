@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { currentMealIndex, weekdayIndex } from '../core/dates';
 import { checkDay, suggestFix } from '../core/goals';
 import { effectiveDay } from '../core/store';
-import type { AppState, Day } from '../core/types';
+import { setGrams, type Change } from '../core/changes';
+import type { AppState } from '../core/types';
 import { fr, kcal, shortType } from './format';
 import { ItemSheet, type Scope } from './ItemSheet';
 import { MealCard } from './MealCard';
@@ -10,7 +11,7 @@ import { MealCard } from './MealCard';
 interface Props {
   state: AppState;
   now: Date;
-  onEdit: (date: Date, day: Day, scope: Scope, message?: string) => void;
+  onEdit: (date: Date, change: Change, scope: Scope, message?: string) => void;
 }
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -76,11 +77,7 @@ export function Today({ state, now, onEdit }: Props) {
         <div class="banner" role="alert">
           <div>Au-dessus de {kcal(state.goals.limit)} kcal.{fix ? ` Suggestion : ${fix.text}.` : ' Réduis un féculent.'}</div>
           {fix && (
-            <button onClick={() => {
-              const next = structuredClone(day);
-              next.meals[fix.mealIndex].items[fix.itemIndex][1] = fix.newGrams;
-              onEdit(date, next, isToday ? 'today' : 'always', `${fix.name} : ${fix.newGrams} g`);
-            }}>Appliquer</button>
+            <button onClick={() => onEdit(date, setGrams(fix.mealIndex, fix.name, fix.newGrams), isToday ? 'today' : 'always', `${fix.name} : ${fix.newGrams} g`)}>Appliquer</button>
           )}
         </div>
       )}
@@ -95,7 +92,7 @@ export function Today({ state, now, onEdit }: Props) {
       {sheet && (
         <ItemSheet day={day} mealIndex={sheet.mi} itemIndex={sheet.ii} isToday={isToday}
           onClose={() => setSheet(null)}
-          onApply={(d, scope, msg) => { setSheet(null); onEdit(date, d, scope, msg); }} />
+          onApply={(c, scope, msg) => { setSheet(null); onEdit(date, c, scope, msg); }} />
       )}
     </div>
   );

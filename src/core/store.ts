@@ -1,3 +1,4 @@
+import type { Change } from './changes';
 import { isoDate, weekdayIndex } from './dates';
 import { PLAN_V7 } from './foods';
 import { DEFAULT_GOALS } from './goals';
@@ -32,6 +33,32 @@ export function applyEdit(s: AppState, date: Date, day: Day, scope: 'today' | 'a
   const plan = s.plan.slice();
   plan[weekdayIndex(date)] = structuredClone(day);
   return { ...s, plan, overrides };
+}
+
+/**
+ * Applique un changement. « today » : seulement sur la journée du jour.
+ * « always » : sur le plan de la semaine, et aussi sur la journée du jour si elle a déjà
+ * des changements « aujourd'hui seulement » (qui restent limités au jour).
+ */
+export function applyChange(s: AppState, date: Date, change: Change, scope: 'today' | 'always'): { state: AppState; note?: string } {
+  const key = isoDate(date);
+  const overrides = purge({ ...s.overrides }, date);
+  if (scope === 'today') {
+    const r = change(effectiveDay(s, date));
+    overrides[key] = r.day;
+    return { state: { ...s, overrides }, note: r.note };
+  }
+  const wd = weekdayIndex(date);
+  const r = change(s.plan[wd]);
+  const plan = s.plan.slice();
+  plan[wd] = r.day;
+  let note = r.note;
+  if (overrides[key]) {
+    const o = change(overrides[key]);
+    overrides[key] = o.day;
+    note = o.note ?? note;
+  }
+  return { state: { ...s, plan, overrides }, note };
 }
 
 export function resetToV7(s: AppState): AppState {

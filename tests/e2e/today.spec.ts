@@ -82,3 +82,21 @@ test('exclusions : jamais proposées dans l’ajout', async ({ page }) => {
   await page.getByRole('dialog').getByLabel('Rechercher un aliment').fill('truite');
   await expect(page.getByRole('dialog').locator('.opt')).toHaveCount(0);
 });
+
+test('aujourd’hui puis toujours : le changement du jour ne devient pas définitif', async ({ page }) => {
+  await at(page, '2026-12-14T19:00:00');
+  const souper = meal(page, 'Souper');
+  await souper.getByRole('button', { name: /Pommes de terre/ }).click();
+  await page.getByRole('dialog').getByLabel('Grammes').fill('100');
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+  await souper.getByRole('button', { name: /Haricots verts/ }).click();
+  await page.getByRole('dialog').getByLabel('Grammes').fill('200');
+  await page.getByRole('dialog').getByRole('radio', { name: 'Tous les lundis' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+  await expect(souper.getByRole('button', { name: /Pommes de terre/ })).toContainText('100 g');
+  await expect(souper.getByRole('button', { name: /Haricots verts/ })).toContainText('200 g');
+  await page.clock.setFixedTime(new Date('2026-12-21T19:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(meal(page, 'Souper').getByRole('button', { name: /Pommes de terre/ })).toContainText('250 g');
+  await expect(meal(page, 'Souper').getByRole('button', { name: /Haricots verts/ })).toContainText('200 g');
+});

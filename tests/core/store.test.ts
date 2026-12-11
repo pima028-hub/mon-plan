@@ -86,3 +86,17 @@ test('resetToV7 garde les objectifs et le thème', () => {
   expect(r.goals.p).toBe(150);
   expect(r.theme).toBe('dark');
 });
+
+import { applyChange } from '../../src/core/store';
+import { setGrams } from '../../src/core/changes';
+
+test('toujours après aujourd’hui : le changement du jour reste limité au jour', () => {
+  const s1 = applyChange(initialState(), lun, setGrams(0, 'Banane', 60), 'today').state;
+  const s2 = applyChange(s1, lun, setGrams(0, 'Muesli', 40), 'always').state;
+  const today = effectiveDay(s2, lun).meals[0].items;
+  expect(today.find(([n]) => n === 'Banane')![1]).toBe(60);
+  expect(today.find(([n]) => n === 'Muesli')![1]).toBe(40);
+  const next = effectiveDay(s2, lunSuivant).meals[0].items;
+  expect(next.find(([n]) => n === 'Banane')![1]).toBe(120);
+  expect(next.find(([n]) => n === 'Muesli')![1]).toBe(40);
+});
