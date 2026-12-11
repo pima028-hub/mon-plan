@@ -1,3 +1,5 @@
 import { render } from 'preact';
+import { App } from './ui/App';
+import './ui/theme.css';
 
-render(<div>Mon plan</div>, document.getElementById('app')!);
+render(<App />, document.getElementById('app')!);
