@@ -119,3 +119,21 @@ test('course HYROX demain : bannière et repas adaptés', async ({ page }) => {
   await page.getByRole('button', { name: 'OK' }).click();
   await expect(page.getByRole('region', { name: 'Course HYROX' })).toContainText('Course HYROX demain');
 });
+
+test('relecture : jour de course, la séance ouvre la course et le plan de la semaine ne change pas', async ({ page }) => {
+  await at(page, '2026-12-14T09:00:00');
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: /^Course HYROX/ }).click();
+  await page.getByLabel('Date de la course').fill('2026-12-17');
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'Jeudi' }).click();
+  await page.getByRole('button', { name: 'Modifier la séance du jour' }).click();
+  await expect(page.getByRole('dialog', { name: 'Course HYROX' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Mercredi' }).click(); // J-1 : seule la date est proposée
+  const card = page.locator('section.meal').first();
+  await card.locator('button.item').first().click();
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveText('Le 16/12 seulement');
+});

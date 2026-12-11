@@ -6,7 +6,7 @@ import { cancelImprevu } from '../core/imprevu';
 import { mealTotals } from '../core/nutrition';
 import { RACE_TEXT, raceDay, raceRole } from '../core/race';
 import { sessionFor, sessionLabel } from '../core/session';
-import { applyChange, dayContext, effectiveDay, plannedDay, setSession } from '../core/store';
+import { applyChange, dayContext, effectiveDay, plannedDay, setRace, setSession } from '../core/store';
 import { suppsFor, unitText } from '../core/supps';
 import type { AppState, Day } from '../core/types';
 import { favName } from '../core/variants';
@@ -53,10 +53,11 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
   useEffect(() => { if (focusDay !== null) { setSel(focusDay); setOpen({}); } }, [focusDay]);
 
   const isToday = sel === todayIdx;
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + sel - todayIdx, 12);
+  // Les jours passés de la semaine affichent la semaine prochaine : on regarde toujours devant soi.
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((sel - todayIdx + 7) % 7), 12);
   const planned = plannedDay(state, date);
-  // Un autre jour montre le plan de la semaine : les changements « aujourd'hui seulement » ne valent que pour aujourd'hui.
-  const day = isToday ? effectiveDay(state, date) : planned;
+  // Chaque jour affiché est une vraie date : ses changements « ce jour seulement » ne valent que pour elle.
+  const day = effectiveDay(state, date);
   const sess = sessionFor(state, date);
   const ck = checkDay(day, state.goals, dayContext(state, date));
   const fix = suggestFix(day, state.goals.limit);
@@ -68,7 +69,11 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
   const role = raceRole(date, state.race);
   const raceLines = role ? raceDay(state.plan[sel], role, state.goals.limit).lines : [];
   const supps = suppsFor(state, date, (d) => effectiveDay(state, d));
-  const defScope: Scope = isToday ? 'today' : 'always';
+  const allLabel = `Tous les ${NAMES[sel].toLowerCase()}s`;
+  const dayLabel = isToday ? "Aujourd'hui seulement" : `Le ${date.getDate()}/${date.getMonth() + 1} seulement`;
+  // Autour d'une course, la journée est adaptée : un changement ne vaut que pour cette date, jamais pour le plan.
+  const scopes: [Scope, string][] = role ? [['today', dayLabel]] : isToday ? [['today', dayLabel], ['always', allLabel]] : [['always', allLabel]];
+  const defScope: Scope = scopes[0][0];
 
   const edit = (change: Change, scope: Scope, msg?: string) => {
     const r = applyChange(state, date, change, scope);
@@ -87,7 +92,7 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
         <div>
           <div class="kicker">{isToday ? "Aujourd'hui" : 'Plan du'}</div>
           <h1>{NAMES[sel]}</h1>
-          <button class="sess-btn" aria-label="Modifier la séance du jour" onClick={() => setSheet({ k: 'sess' })}>
+          <button class="sess-btn" aria-label="Modifier la séance du jour" onClick={() => setSheet(role === 'J' ? { k: 'race' } : { k: 'sess' })}>
             {sessionLabel(sess, day)} <span style={{ color: 'var(--l4)' }}>✎</span>
           </button>
           {day.moved && <div class="muted">Menu du {day.moved}</div>}
@@ -160,7 +165,7 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
       ))}
 
       {sheet?.k === 'item' && (
-        <ItemSheet day={day} mealIndex={sheet.mi} itemIndex={sheet.ii} isToday={isToday} excl={state.excl}
+        <ItemSheet day={day} mealIndex={sheet.mi} itemIndex={sheet.ii} isToday={isToday} scopes={scopes} excl={state.excl}
           onClose={() => setSheet(null)}
           onApply={(c, scope, msg) => { setSheet(null); edit(c, scope, msg); }} />
       )}
@@ -188,12 +193,12 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
               </button>
             ))}
           </div>
-          <Seg label="Portée" value={favScope} options={isToday ? [['today', "Aujourd'hui seulement"], ['always', `Tous les ${NAMES[sel].toLowerCase()}s`]] : [['always', `Tous les ${NAMES[sel].toLowerCase()}s`]]} onChange={setFavScope} />
+          <Seg label="Portée" value={favScope} options={scopes} onChange={setFavScope} />
         </Sheet>
       )}
 
       {sheet?.k === 'var' && (
-        <VariantsSheet meal={day.meals[sheet.mi]} dayName={NAMES[sel]} isToday={isToday} excl={state.excl}
+        <VariantsSheet meal={day.meals[sheet.mi]} scopes={scopes} excl={state.excl}
           onClose={() => setSheet(null)}
           onApply={(items, scope) => { const mi = sheet.mi; setSheet(null); edit(replaceMeal(mi, items), scope, 'Repas varié'); }} />
       )}
@@ -214,7 +219,7 @@ export function Today({ state, now, focusDay, onUpdate, onSettings }: Props) {
 
       {sheet?.k === 'race' && (
         <RaceSheet race={state.race} now={now} onClose={() => setSheet(null)}
-          onSave={(r) => { setSheet(null); onUpdate({ ...state, race: r }, r ? 'Course enregistrée' : 'Course supprimée'); }} />
+          onSave={(r) => { setSheet(null); onUpdate(setRace(state, r), r ? 'Course enregistrée' : 'Course supprimée'); }} />
       )}
     </div>
   );

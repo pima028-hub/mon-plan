@@ -53,6 +53,6 @@ export const replaceMeal = (mi: number, items: [string, number][]): Change => (d
   if (!day.meals[mi] || day.meals[mi].cheat) return { day };
   const next = structuredClone(day);
   next.meals[mi] = { ...next.meals[mi], items: structuredClone(items) };
-  delete next.meals[mi].imp; delete next.meals[mi].impItems; delete next.meals[mi].orig;
+  delete next.meals[mi].imp; delete next.meals[mi].impItems; delete next.meals[mi].orig; delete next.meals[mi].restore;
   return { day: next };
 };

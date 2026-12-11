@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { isoDate } from '../core/dates';
-import { exportJson, importJson, resetToV7 } from '../core/store';
+import { exportJson, importJson, resetToV7, setRace } from '../core/store';
 import { FREQ_LABEL, UNIT_STEP, unitText } from '../core/supps';
 import type { AppState, Goals, Supp, SuppFreq, Theme } from '../core/types';
 import { RaceSheet } from './RaceSheet';
@@ -40,7 +40,7 @@ const daysSince = (iso: string, now: Date) => Math.round((new Date(`${iso}T12:00
 export function Settings({ state, now, storageOk, onReplace, onBack }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [newEx, setNewEx] = useState('');
-  const [race, setRace] = useState(false);
+  const [raceOpen, setRaceOpen] = useState(false);
   const [supp, setSupp] = useState<Supp | null>(null);
 
   const restore = async (input: HTMLInputElement) => {
@@ -83,7 +83,7 @@ export function Settings({ state, now, storageOk, onReplace, onBack }: Props) {
 
       <div class="kicker">Compétition</div>
       <div class="list">
-        <button class="opt" onClick={() => setRace(true)}>Course HYROX <span>{state.race ? `${state.race.date.split('-').reverse().join('/')} ›` : 'aucune ›'}</span></button>
+        <button class="opt" onClick={() => setRaceOpen(true)}>Course HYROX <span>{state.race ? `${state.race.date.split('-').reverse().join('/')} ›` : 'aucune ›'}</span></button>
       </div>
 
       <div class="kicker">Mes compléments</div>
@@ -132,7 +132,7 @@ export function Settings({ state, now, storageOk, onReplace, onBack }: Props) {
         }}>Revenir au plan v7</button>
       </div>
 
-      {race && <RaceSheet race={state.race} now={now} onClose={() => setRace(false)} onSave={(r) => { setRace(false); onReplace({ ...state, race: r }, r ? 'Course enregistrée' : 'Course supprimée'); }} />}
+      {raceOpen && <RaceSheet race={state.race} now={now} onClose={() => setRaceOpen(false)} onSave={(r) => { setRaceOpen(false); onReplace(setRace(state, r), r ? 'Course enregistrée' : 'Course supprimée'); }} />}
       {supp && (
         <Sheet title={supp.n || 'Nouveau complément'} onClose={() => setSupp(null)} ok={{ label: 'Enregistrer', disabled: !supp.n.trim(), onClick: () => { putSupp({ ...supp, n: supp.n.trim() }); setSupp(null); } }}>
           <label class="field"><input aria-label="Nom du complément" placeholder="Nom" value={supp.n} onInput={(e) => setSupp({ ...supp, n: e.currentTarget.value })} /></label>

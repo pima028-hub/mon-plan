@@ -65,15 +65,17 @@ export function rebalance(day: Day, skipMi: number, target: number): string[] {
  */
 export function applyImprevu(current: Day, planned: Day, mi: number, items: { n: string; k: number }[], doRebalance: boolean, limit: number): { day: Day; lines: string[]; left: number; target: number } {
   const wasImp = !!current.meals[mi].imp;
-  const orig = wasImp ? current.meals[mi].orig ?? planned.meals[mi] : current.meals[mi];
-  const day: Day = structuredClone(wasImp ? planned : current);
+  // Modifier un imprévu : on annule d'abord le précédent, le reste de la journée est gardé.
+  const base = wasImp ? cancelImprevu(current, mi) : current;
+  const orig = base.meals[mi].imp ? planned.meals[mi] : base.meals[mi];
+  const day: Day = structuredClone(base);
   const tot = items.reduce((a, x) => a + Math.max(0, x.k || 0), 0);
   day.meals[mi] = { name: orig.name, imp: tot, impItems: items.map((x) => ({ ...x })), items: [], orig: structuredClone(orig) };
   const target = Math.min(dayTotals(planned).k, limit);
   const before = day.meals.map((m) => JSON.stringify(m.items));
   const snap = day.meals.map((m) => structuredClone(m.items));
   const lines = doRebalance && tot > 0 ? rebalance(day, mi, target) : [];
-  const restore = snap.map((items, i) => ({ mi: i, items })).filter((r) => r.mi !== mi && JSON.stringify(day.meals[r.mi].items) !== before[r.mi]);
+  const restore = snap.map((items, i) => ({ mi: i, items, after: structuredClone(day.meals[i].items) })).filter((r) => r.mi !== mi && JSON.stringify(day.meals[r.mi].items) !== before[r.mi]);
   if (restore.length) day.meals[mi].restore = restore;
   return { day, lines, left: dayTotals(day).k - target, target };
 }
@@ -83,7 +85,8 @@ export function cancelImprevu(current: Day, mi: number): Day {
   const day = structuredClone(current);
   const { orig, restore } = day.meals[mi];
   // Les repas réduits pour rééquilibrer retrouvent leurs quantités.
-  for (const r of restore ?? []) if (day.meals[r.mi]) day.meals[r.mi].items = r.items;
+  // (sauf si Pierre a changé ce repas depuis : son changement est gardé)
+  for (const r of restore ?? []) if (day.meals[r.mi] && JSON.stringify(day.meals[r.mi].items) === JSON.stringify(r.after)) day.meals[r.mi].items = r.items;
   if (orig) day.meals[mi] = orig;
   return day;
 }

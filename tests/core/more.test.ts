@@ -109,3 +109,21 @@ test('aliments : famille devinée, Open Food Facts, aliment perso dans les totau
   setCustomFoods({});
   expect(FOODS['Mon granola']).toBeUndefined();
 });
+
+test('relecture : modifier un imprévu garde les autres changements du jour', () => {
+  const day = structuredClone(PLAN_V7[0]);
+  day.meals[0].items[0][1] = 30; // un changement « aujourd'hui »
+  const a = applyImprevu(day, PLAN_V7[0], 4, [{ n: 'Resto', k: 900 }], true, 2450).day;
+  const b = applyImprevu(a, PLAN_V7[0], 2, [{ n: 'Snack', k: 300 }], false, 2450).day;
+  const c = applyImprevu(b, PLAN_V7[0], 4, [{ n: 'Resto', k: 500 }], false, 2450).day;
+  expect(c.meals[0].items[0][1]).toBe(30);
+  expect(c.meals[2].imp).toBe(300);
+  expect(c.meals[4].orig).toEqual(PLAN_V7[0].meals[4]);
+});
+
+test('relecture : annuler un imprévu garde un repas changé depuis', () => {
+  const day = PLAN_V7[0];
+  const a = applyImprevu(day, day, 4, [{ n: 'Resto', k: 900 }], true, 2450).day;
+  a.meals[3].items[0][1] = 999;
+  expect(cancelImprevu(a, 4).meals[3].items[0][1]).toBe(999);
+});

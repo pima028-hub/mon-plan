@@ -25,7 +25,7 @@ export interface Meal {
   impItems?: { n: string; k: number }[];
   orig?: Meal;
   /** Quantités des autres repas avant le rééquilibrage, pour annuler l'imprévu. */
-  restore?: { mi: number; items: Item[] }[];
+  restore?: { mi: number; items: Item[]; after: Item[] }[];
 }
 
 export interface Day {

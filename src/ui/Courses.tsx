@@ -57,7 +57,7 @@ export function Courses({ state, now, onUpdate, onToast }: Props) {
       </div>
       <div class="row" style={{ alignItems: 'center' }}>
         <span class="muted">Durée</span>
-        <Stepper label="Durée" value={`${n} jours`} onMinus={() => setN(Math.max(1, n - 1))} onPlus={() => setN(Math.min(21, n + 1))} />
+        <Stepper label="Durée" value={`${n} jours`} onMinus={() => setN(Math.max(1, n - 1))} onPlus={() => setN(Math.min(28, n + 1))} />
       </div>
       <div class="pills">
         {[3, 7, 10, 14].map((x) => <button key={x} class={`pill ${n === x ? 'on' : ''}`} onClick={() => setN(x)}>{x} j</button>)}

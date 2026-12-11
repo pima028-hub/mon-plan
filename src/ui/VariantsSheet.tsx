@@ -8,17 +8,16 @@ import { Seg, Sheet } from './Sheet';
 
 interface Props {
   meal: Meal;
-  dayName: string;
-  isToday: boolean;
+  scopes: ['today' | 'always', string][];
   excl: string[];
   onApply: (items: Item[], scope: 'today' | 'always') => void;
   onClose: () => void;
 }
 
-export function VariantsSheet({ meal, dayName, isToday, excl, onApply, onClose }: Props) {
+export function VariantsSheet({ meal, scopes, excl, onApply, onClose }: Props) {
   const [seed, setSeed] = useState(0);
   const [sel, setSel] = useState(0);
-  const [scope, setScope] = useState<'today' | 'always'>(isToday ? 'today' : 'always');
+  const [scope, setScope] = useState<'today' | 'always'>(scopes[0][0]);
   const list = variants(meal, seed, excl);
   const cur = mealTotals(meal).k;
   return (
@@ -34,7 +33,7 @@ export function VariantsSheet({ meal, dayName, isToday, excl, onApply, onClose }
         );
       })}
       <button class="btn light" onClick={() => { setSeed(seed + 1); setSel(0); }}>Autres idées</button>
-      <Seg label="Portée" value={scope} options={isToday ? [['today', "Aujourd'hui seulement"], ['always', `Tous les ${dayName.toLowerCase()}s`]] : [['always', `Tous les ${dayName.toLowerCase()}s`]]} onChange={setScope} />
+      <Seg label="Portée" value={scope} options={scopes} onChange={setScope} />
     </Sheet>
   );
 }

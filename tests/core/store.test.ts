@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { PLAN_V7 } from '../../src/core/foods';
-import { applyEdit, effectiveDay, exportJson, importJson, initialState, load, resetToV7, save } from '../../src/core/store';
+import { applyEdit, effectiveDay, exportJson, importJson, initialState, load, resetToV7, save, setRace } from '../../src/core/store';
 
 const lun = new Date(2026, 11, 14, 9);
 const lunSuivant = new Date(2026, 11, 21, 9);
@@ -135,4 +135,25 @@ test('sauvegarde v1 (jalon 1) : migrée en v2 sans perte', () => {
   expect(r.state.sessions[2]).toEqual({ on: true, type: 'WOD', time: 17 * 60 });
   expect(r.state.supps.length).toBe(6);
   expect(r.state.excl).toContain('Truite');
+});
+
+test('relecture : import, éléments abîmés remplacés ou écartés', () => {
+  const s = initialState();
+  const bad = { ...s, sessions: Array(7).fill(null), favs: [{ name: 'x' }], customFoods: { Z: { kcal: 'a' } }, supps: [null] };
+  const r = importJson(JSON.stringify(bad));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  expect(r.state.sessions.every((x) => typeof x.on === 'boolean')).toBe(true);
+  expect(r.state.favs).toEqual([]);
+  expect(r.state.customFoods).toEqual({});
+  expect(r.state.supps).toEqual([]);
+});
+
+test('relecture : déplacer la course retire les journées adaptées de l’ancienne fenêtre', () => {
+  const s = { ...initialState(), race: { date: '2026-12-19', time: 660 } };
+  s.overrides = { '2026-12-18': structuredClone(s.plan[4]), '2026-12-10': structuredClone(s.plan[3]) };
+  const moved = setRace(s, null);
+  expect(moved.race).toBeNull();
+  expect(Object.keys(moved.overrides)).toEqual(['2026-12-10']);
+  expect(setRace(s, { date: '2026-12-19', time: 600 }).overrides).toEqual(s.overrides);
 });

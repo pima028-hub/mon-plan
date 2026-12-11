@@ -6,6 +6,7 @@ import { dayTotals, itemTotals } from '../core/nutrition';
 import { addItem, removeItem, setGrams as changeGrams, swap, type Change } from '../core/changes';
 import { candidates, isoGrams } from '../core/swap';
 import type { Day } from '../core/types';
+import { Seg } from './Sheet';
 import { fr, kcal, stateText } from './format';
 
 export type Scope = 'today' | 'always';
@@ -17,19 +18,21 @@ interface Props {
   itemIndex: number | null;
   /** Faux si on regarde un autre jour que aujourd'hui : seule la portée « toujours » est possible. */
   isToday: boolean;
+  /** Portées proposées ; la première est choisie par défaut. */
+  scopes: [Scope, string][];
   excl: string[];
   onApply: (change: Change, scope: Scope, message?: string) => void;
   onClose: () => void;
 }
 
 
-export function ItemSheet({ day, mealIndex, itemIndex, isToday, excl, onApply, onClose }: Props) {
+export function ItemSheet({ day, mealIndex, itemIndex, scopes, excl, onApply, onClose }: Props) {
   const excluded = (n: string) => excl.some((x) => n.toLowerCase().includes(x.toLowerCase()));
   const meal = day.meals[mealIndex];
   const cur = itemIndex === null ? null : meal.items[itemIndex];
   const [pick, setPick] = useState<string>(cur ? cur[0] : '');
   const [grams, setGrams] = useState<string>(cur ? fr(cur[1]) : '100');
-  const [scope, setScope] = useState<Scope>(isToday ? 'today' : 'always');
+  const [scope, setScope] = useState<Scope>(scopes[0][0]);
   const [query, setQuery] = useState('');
 
   const options = useMemo(() => {
@@ -64,7 +67,6 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, excl, onApply, o
 
   const delta = result ? dayTotals(result.day).k - dayTotals(day).k : 0;
   const remove = () => onApply(removeItem(mealIndex, cur![0], itemIndex!), scope, `${cur![0]} retiré`);
-  const scopeAll = `Tous les ${day.name.toLowerCase()}s`;
 
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -92,10 +94,7 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, excl, onApply, o
           </>
         )}
 
-        <div class="seg" role="radiogroup" aria-label="Portée">
-          <button role="radio" aria-checked={scope === 'today'} class={scope === 'today' ? 'on' : ''} disabled={!isToday} style={{ opacity: isToday ? 1 : 0.4 }} onClick={() => setScope('today')}>Aujourd'hui seulement</button>
-          <button role="radio" aria-checked={scope === 'always'} class={scope === 'always' ? 'on' : ''} onClick={() => setScope('always')}>{scopeAll}</button>
-        </div>
+        <Seg label="Portée" value={scope} options={scopes} onChange={setScope} />
 
         {!cur && (
           <label class="field">

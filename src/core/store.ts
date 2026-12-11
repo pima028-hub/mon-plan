@@ -1,11 +1,11 @@
 import type { Change } from './changes';
-import { isoDate, weekdayIndex } from './dates';
+import { addDays, isoDate, weekdayIndex } from './dates';
 import { EXCL, PLAN_V7 } from './foods';
 import { DEFAULT_GOALS } from './goals';
 import { isRaceLoad, raceDay, raceRole } from './race';
 import { defaultSessions, isTrainingSession, sessionFor } from './session';
 import { DEFAULT_SUPPS } from './supps';
-import type { AppState, Day, Food, Session } from './types';
+import type { AppState, BilanEntry, Day, Fav, Food, Race, Session, Supp } from './types';
 
 export const STORAGE_KEY = 'monplan.v1';
 const KEEP_DAYS = 7;
@@ -115,14 +115,26 @@ export function importJson(text: string): { ok: true; state: AppState } | { ok: 
   const base = initialState();
   const arr = <T,>(x: unknown, fb: T[]): T[] => (Array.isArray(x) ? (x as T[]) : fb);
   const obj = <T,>(x: unknown, fb: T): T => (x && typeof x === 'object' && !Array.isArray(x) ? (x as T) : fb);
-  const sessions = arr(d.sessions, defaultSessions(d.plan));
+  // Chaque élément est vérifié : un morceau abîmé est remplacé ou écarté, jamais gardé tel quel.
+  const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  const isSess = (x: unknown): x is Session => !!x && typeof x === 'object' && typeof (x as Session).on === 'boolean' && typeof (x as Session).type === 'string' && isNum((x as Session).time);
+  const isItems = (x: unknown) => Array.isArray(x) && x.every((it) => Array.isArray(it) && typeof it[0] === 'string' && isNum(it[1]));
+  const isFood = (f: unknown) => !!f && typeof f === 'object' && ['kcal', 'p', 'l', 'g'].every((k) => isNum((f as Record<string, unknown>)[k])) && typeof (f as Food).family === 'string' && typeof (f as Food).state === 'string';
+  const isSupp = (x: unknown) => !!x && typeof x === 'object' && ['id', 'n', 'unit', 'freq', 'when'].every((k) => typeof (x as Record<string, unknown>)[k] === 'string') && isNum((x as Supp).dose) && typeof (x as Supp).on === 'boolean';
+  const defSess = defaultSessions(d.plan);
+  const rawSess = arr<unknown>(d.sessions, []);
+  const sessions = defSess.map((def, i) => (rawSess.length === 7 && isSess(rawSess[i]) ? rawSess[i] as Session : def));
   const state: AppState = {
     version: 2, plan: d.plan, overrides, goals, theme,
-    sessions: sessions.length === 7 ? sessions : defaultSessions(d.plan),
-    sessOverrides: obj(d.sessOverrides, {}),
-    race: d.race && typeof d.race.date === 'string' && typeof d.race.time === 'number' ? d.race : null,
-    excl: arr(d.excl, base.excl), customFoods: obj<Record<string, Food>>(d.customFoods, {}),
-    favs: arr(d.favs, []), supps: arr(d.supps, base.supps), home: obj(d.home, {}), hist: arr(d.hist, []),
+    sessions,
+    sessOverrides: Object.fromEntries(Object.entries(obj<Record<string, unknown>>(d.sessOverrides, {})).filter(([, v]) => isSess(v))) as Record<string, Session>,
+    race: d.race && typeof d.race.date === 'string' && isNum(d.race.time) ? d.race : null,
+    excl: arr<unknown>(d.excl, base.excl).filter((x): x is string => typeof x === 'string'),
+    customFoods: Object.fromEntries(Object.entries(obj<Record<string, unknown>>(d.customFoods, {})).filter(([, f]) => isFood(f))) as Record<string, Food>,
+    favs: arr<Fav>(d.favs, []).filter((f) => !!f && typeof f.name === 'string' && isItems(f.items)),
+    supps: Array.isArray(d.supps) ? (d.supps as unknown[]).filter(isSupp) as Supp[] : base.supps,
+    home: Object.fromEntries(Object.entries(obj<Record<string, unknown>>(d.home, {})).filter(([, v]) => isNum(v))) as Record<string, number>,
+    hist: arr<BilanEntry>(d.hist, []).filter((h) => !!h && typeof h.date === 'string' && isNum(h.w)),
     lastExport: typeof d.lastExport === 'string' ? d.lastExport : null,
   };
   return { ok: true, state };
@@ -167,4 +179,17 @@ export function setSession(s: AppState, date: Date, sess: Session, scope: 'today
 /** Contexte de contrôle des objectifs pour une date : séance et charge de course. */
 export function dayContext(s: AppState, date: Date): { training: boolean; raceLoad: boolean } {
   return { training: isTrainingSession(sessionFor(s, date)), raceLoad: isRaceLoad(raceRole(date, s.race)) };
+}
+
+/**
+ * Pose, déplace ou supprime la course. Les journées « ce jour seulement » de l'ancienne fenêtre
+ * (J-2 à J+1) avaient été enregistrées adaptées à la course : elles sont retirées si la date change.
+ */
+export function setRace(s: AppState, race: Race | null): AppState {
+  const old = s.race;
+  if (!old || old.date === race?.date) return { ...s, race };
+  const d0 = new Date(`${old.date}T12:00`);
+  const overrides = { ...s.overrides };
+  for (let k = -2; k <= 1; k++) delete overrides[isoDate(addDays(d0, k))];
+  return { ...s, race, overrides };
 }
