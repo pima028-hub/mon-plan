@@ -47,7 +47,7 @@ export function Settings({ state, now, storageOk, onReplace }: Props) {
         <button class="opt" onClick={() => exportFile(state, now)}>Exporter mon plan <span>fichier .json</span></button>
         <label class="opt" style={{ cursor: 'pointer' }}>
           Restaurer une sauvegarde
-          <input type="file" accept=".json,application/json" aria-label="Restaurer une sauvegarde" style={{ position: 'absolute', left: '-9999px' }} onChange={(e) => restore(e.currentTarget)} />
+          <input type="file" aria-label="Restaurer une sauvegarde" style={{ position: 'absolute', left: '-9999px' }} onChange={(e) => restore(e.currentTarget)} />
           <span>›</span>
         </label>
       </div>

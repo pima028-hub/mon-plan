@@ -100,3 +100,24 @@ test('toujours après aujourd’hui : le changement du jour reste limité au jou
   expect(next.find(([n]) => n === 'Banane')![1]).toBe(120);
   expect(next.find(([n]) => n === 'Muesli')![1]).toBe(40);
 });
+
+test('toujours sur un aliment absent du plan : planChanged false', () => {
+  const s1 = applyChange(initialState(), lun, setGrams(0, 'Banane', 60), 'today').state;
+  const add = (d: import('../../src/core/types').Day) => { const n = structuredClone(d); n.meals[0].items.push(['Kiwi', 80]); return { day: n }; };
+  const s2 = applyChange(s1, lun, add, 'today').state;
+  const r = applyChange(s2, lun, setGrams(0, 'Kiwi', 100), 'always');
+  expect(r.planChanged).toBe(false);
+  expect(applyChange(s1, lun, setGrams(0, 'Muesli', 40), 'always').planChanged).toBe(true);
+});
+test('import : objectifs invalides remplacés par les valeurs par défaut', () => {
+  const bad = JSON.parse(exportJson(initialState())); bad.goals = { limit: null, p: 'beaucoup', lmin: -3, lmax: 80 };
+  const r = importJson(JSON.stringify(bad));
+  expect(r.ok && r.state.goals).toEqual({ ...initialState().goals, lmax: 80 });
+});
+test('données illisibles : copie conservée et signalée', () => {
+  const st = memStorage(); st.setItem('monplan.v1', '{abîmé');
+  const r = load(st);
+  expect(r.recovered).toBe(true);
+  expect(st.getItem('monplan.v1.illisible')).toBe('{abîmé');
+  expect(load(memStorage()).recovered).toBe(false);
+});

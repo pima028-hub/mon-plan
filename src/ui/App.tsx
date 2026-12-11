@@ -4,12 +4,14 @@ import type { AppState } from '../core/types';
 import { Settings } from './Settings';
 import { Today } from './Today';
 
+const RECOVERED_WARNING = 'Tes données enregistrées étaient illisibles : l’app est repartie du plan v7. Restaure ta dernière sauvegarde dans Réglages.';
 const STORAGE_WARNING = 'Sauvegarde impossible sur cet appareil — exporte ton plan';
 
 export function App() {
   const [boot] = useState(() => load());
   const [state, setState] = useState<AppState>(boot.state);
   const [storageOk, setStorageOk] = useState(boot.storageOk);
+  const [recovered, setRecovered] = useState(boot.recovered);
   const [now, setNow] = useState(() => new Date());
   const [toast, setToast] = useState<string | null>(null);
   const [tab, setTab] = useState<'today' | 'settings'>('today');
@@ -42,7 +44,10 @@ export function App() {
   return (
     <div class="app">
       {!storageOk && <div class="banner" style={{ borderRadius: 0 }}>{STORAGE_WARNING}</div>}
-      {tab === 'today' && <Today state={state} now={now} onEdit={(date, change, scope, msg) => { const r = applyChange(state, date, change, scope); update(r.state, r.note ?? msg ?? (scope === 'today' ? "Modifié pour aujourd'hui" : 'Plan modifié')); }} />}
+      {recovered && <div class="banner" style={{ borderRadius: 0 }}><div>{RECOVERED_WARNING}</div><button onClick={() => setRecovered(false)}>OK</button></div>}
+      {tab === 'today' && <Today state={state} now={now} onEdit={(date, change, scope, msg) => { const r = applyChange(state, date, change, scope);
+        const fallback = scope === 'today' ? "Modifié pour aujourd'hui" : r.planChanged ? 'Plan modifié' : "Modifié pour aujourd'hui seulement : cet aliment n'est pas dans ton plan de la semaine";
+        update(r.state, r.note ?? (scope === 'always' && !r.planChanged ? fallback : msg ?? fallback)); }} />}
       {tab === 'settings' && <Settings state={state} now={now} storageOk={storageOk} onReplace={(s, msg) => update(s, msg)} />}
       <nav class="tabs" aria-label="Onglets">
         <button class={`tab ${tab === 'today' ? 'on' : ''}`} aria-pressed={tab === 'today'} onClick={() => setTab('today')}>

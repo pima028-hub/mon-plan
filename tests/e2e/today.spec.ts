@@ -100,3 +100,15 @@ test('aujourd’hui puis toujours : le changement du jour ne devient pas défini
   await expect(meal(page, 'Souper').getByRole('button', { name: /Pommes de terre/ })).toContainText('250 g');
   await expect(meal(page, 'Souper').getByRole('button', { name: /Haricots verts/ })).toContainText('200 g');
 });
+
+test('un changement du jour ne réapparaît pas en revoyant ce jour plus tard dans la semaine', async ({ page }) => {
+  await at(page, '2026-12-14T19:00:00');
+  await meal(page, 'Souper').getByRole('button', { name: /Pommes de terre/ }).click();
+  await page.getByRole('dialog').getByLabel('Grammes').fill('100');
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+  await page.clock.setFixedTime(new Date('2026-12-16T19:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByRole('button', { name: 'Lundi' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lundi');
+  await expect(total(page)).toContainText('2 141');
+});

@@ -28,3 +28,15 @@ test('l’entrée n’est jamais modifiée', () => {
   setGrams(0, 'Banane', 60)(d); addItem(0, 'Banane', 1)(d); removeItem(0, 'Banane')(d); swap(4, 'Cabillaud / colin', 'Saumon', 140)(d);
   expect(JSON.stringify(d)).toBe(before);
 });
+
+test('même aliment deux fois : l’index désigne la bonne ligne', () => {
+  const d = addItem(1, 'Banane', 120)(addItem(1, 'Banane', 80)(lundi()).day).day;
+  const last = d.meals[1].items.length - 1;
+  const r = setGrams(1, 'Banane', 50, last)(d).day;
+  expect(r.meals[1].items[last]).toEqual(['Banane', 50]);
+  expect(r.meals[1].items[last - 1]).toEqual(['Banane', 80]);
+  expect(removeItem(1, 'Banane', last)(d).day.meals[1].items.filter(([n]) => n === 'Banane')).toEqual([['Banane', 80]]);
+});
+test('index périmé : on retombe sur le nom', () => {
+  expect(setGrams(0, 'Banane', 60, 0)(lundi()).day.meals[0].items.find(([n]) => n === 'Banane')![1]).toBe(60);
+});

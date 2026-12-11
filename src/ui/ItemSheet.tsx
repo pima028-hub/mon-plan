@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseGrams } from '../core/dates';
 import { EXCL, FAMILY_LABEL, FOODS } from '../core/foods';
 import { shortMealName } from '../core/goals';
@@ -48,18 +48,26 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, onApply, onClose
   const change = useMemo((): Change | null => {
     if (!pick) return null;
     if (!cur) return addItem(mealIndex, pick, g);
-    if (pick === cur[0]) return changeGrams(mealIndex, pick, g);
-    return swap(mealIndex, cur[0], pick, g);
+    if (pick === cur[0]) return changeGrams(mealIndex, pick, g, itemIndex!);
+    return swap(mealIndex, cur[0], pick, g, itemIndex!);
   }, [pick, g]);
   const result = change ? change(day) : null;
 
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   const delta = result ? dayTotals(result.day).k - dayTotals(day).k : 0;
-  const remove = () => onApply(removeItem(mealIndex, cur![0]), scope, `${cur![0]} retiré`);
+  const remove = () => onApply(removeItem(mealIndex, cur![0], itemIndex!), scope, `${cur![0]} retiré`);
   const scopeAll = `Tous les ${day.name.toLowerCase()}s`;
 
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div class="sheet scroll" role="dialog" aria-label={cur ? cur[0] : 'Ajouter un aliment'}>
+      <div ref={ref} tabIndex={-1} class="sheet scroll" role="dialog" aria-modal="true" aria-label={cur ? cur[0] : 'Ajouter un aliment'}>
         <div class="grab" />
         <div class="row">
           <button class="btn light" onClick={onClose}>Annuler</button>

@@ -24,11 +24,12 @@ export function Today({ state, now, onEdit }: Props) {
   const [sheet, setSheet] = useState<{ mi: number; ii: number | null } | null>(null);
 
   // Nouveau jour (minuit passé, app revenue au premier plan) : revenir sur aujourd'hui.
-  useEffect(() => { setSel(todayIdx); setOpen({}); }, [todayIdx, now.toDateString()]);
+  useEffect(() => { setSel(todayIdx); setOpen({}); setSheet(null); }, [todayIdx, now.toDateString()]);
 
   const isToday = sel === todayIdx;
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + sel - todayIdx, 12);
-  const day = effectiveDay(state, date);
+  // Un autre jour montre le plan de la semaine : les changements « aujourd'hui seulement » ne valent que pour aujourd'hui.
+  const day = isToday ? effectiveDay(state, date) : state.plan[sel];
   const ck = checkDay(day, state.goals);
   const fix = suggestFix(day, state.goals.limit);
   const t = ck.totals;
@@ -77,7 +78,7 @@ export function Today({ state, now, onEdit }: Props) {
         <div class="banner" role="alert">
           <div>Au-dessus de {kcal(state.goals.limit)} kcal.{fix ? ` Suggestion : ${fix.text}.` : ' Réduis un féculent.'}</div>
           {fix && (
-            <button onClick={() => onEdit(date, setGrams(fix.mealIndex, fix.name, fix.newGrams), isToday ? 'today' : 'always', `${fix.name} : ${fix.newGrams} g`)}>Appliquer</button>
+            <button onClick={() => onEdit(date, setGrams(fix.mealIndex, fix.name, fix.newGrams, fix.itemIndex), isToday ? 'today' : 'always', `${fix.name} : ${fix.newGrams} g`)}>Appliquer</button>
           )}
         </div>
       )}
