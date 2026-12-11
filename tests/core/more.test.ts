@@ -62,7 +62,7 @@ test('imprévu au dernier repas : on rééquilibre les repas précédents ; annu
   expect(r.lines.length).toBeGreaterThan(0);
   expect(r.day.meals[3]).not.toEqual(day.meals[3]); // les repas précédents compensent
   expect(dayTotals(r.day).k).toBeLessThan(dayTotals(day).k - 525 + 900);
-  expect(cancelImprevu(r.day, 4).meals[4]).toEqual(day.meals[4]);
+  expect(cancelImprevu(r.day, 4)).toEqual(day); // tous les repas réduits reviennent
   const again = applyImprevu(r.day, day, 4, [{ n: 'Bière', k: 100 }], false, 2450);
   expect(again.day.meals[4].orig).toEqual(day.meals[4]);
 });

@@ -70,14 +70,20 @@ export function applyImprevu(current: Day, planned: Day, mi: number, items: { n:
   const tot = items.reduce((a, x) => a + Math.max(0, x.k || 0), 0);
   day.meals[mi] = { name: orig.name, imp: tot, impItems: items.map((x) => ({ ...x })), items: [], orig: structuredClone(orig) };
   const target = Math.min(dayTotals(planned).k, limit);
+  const before = day.meals.map((m) => JSON.stringify(m.items));
+  const snap = day.meals.map((m) => structuredClone(m.items));
   const lines = doRebalance && tot > 0 ? rebalance(day, mi, target) : [];
+  const restore = snap.map((items, i) => ({ mi: i, items })).filter((r) => r.mi !== mi && JSON.stringify(day.meals[r.mi].items) !== before[r.mi]);
+  if (restore.length) day.meals[mi].restore = restore;
   return { day, lines, left: dayTotals(day).k - target, target };
 }
 
-/** Annule l'imprévu du repas `mi` : on reprend la journée prévue pour ce repas. */
+/** Annule l'imprévu du repas `mi` : le repas d'origine revient, et les repas rééquilibrés aussi. */
 export function cancelImprevu(current: Day, mi: number): Day {
   const day = structuredClone(current);
-  const orig = day.meals[mi].orig;
+  const { orig, restore } = day.meals[mi];
+  // Les repas réduits pour rééquilibrer retrouvent leurs quantités.
+  for (const r of restore ?? []) if (day.meals[r.mi]) day.meals[r.mi].items = r.items;
   if (orig) day.meals[mi] = orig;
   return day;
 }

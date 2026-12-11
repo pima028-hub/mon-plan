@@ -11,6 +11,7 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "preact": "^11.2.0"
   },
   "devDependencies": {

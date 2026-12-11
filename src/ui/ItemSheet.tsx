@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseGrams } from '../core/dates';
-import { EXCL, FAMILY_LABEL, FOODS } from '../core/foods';
+import { FAMILY_LABEL, FOODS } from '../core/foods';
 import { shortMealName } from '../core/goals';
 import { dayTotals, itemTotals } from '../core/nutrition';
 import { addItem, removeItem, setGrams as changeGrams, swap, type Change } from '../core/changes';
@@ -17,13 +17,14 @@ interface Props {
   itemIndex: number | null;
   /** Faux si on regarde un autre jour que aujourd'hui : seule la portée « toujours » est possible. */
   isToday: boolean;
+  excl: string[];
   onApply: (change: Change, scope: Scope, message?: string) => void;
   onClose: () => void;
 }
 
-const excluded = (n: string) => EXCL.some((x) => n.includes(x));
 
-export function ItemSheet({ day, mealIndex, itemIndex, isToday, onApply, onClose }: Props) {
+export function ItemSheet({ day, mealIndex, itemIndex, isToday, excl, onApply, onClose }: Props) {
+  const excluded = (n: string) => excl.some((x) => n.toLowerCase().includes(x.toLowerCase()));
   const meal = day.meals[mealIndex];
   const cur = itemIndex === null ? null : meal.items[itemIndex];
   const [pick, setPick] = useState<string>(cur ? cur[0] : '');
@@ -32,7 +33,7 @@ export function ItemSheet({ day, mealIndex, itemIndex, isToday, onApply, onClose
   const [query, setQuery] = useState('');
 
   const options = useMemo(() => {
-    if (cur) return candidates(cur[0]);
+    if (cur) return candidates(cur[0]).filter((n) => !excluded(n));
     const q = query.trim().toLowerCase();
     return Object.keys(FOODS)
       .filter((n) => !excluded(n) && (!q || n.toLowerCase().includes(q)))

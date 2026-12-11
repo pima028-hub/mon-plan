@@ -11,7 +11,7 @@ test('lundi 12 h 10 : Lundi, Dîner ouvert, total de l’Excel', async ({ page }
   await at(page, '2026-12-14T12:10:00');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lundi');
   await expect(total(page)).toContainText('2 141');
-  await expect(meal(page, 'Dîner (midi)').getByRole('button', { name: 'Dîner (midi)' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(meal(page, 'Dîner (midi)').getByRole('button', { name: /^Dîner \(midi\)/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(meal(page, 'Souper').getByRole('button', { name: /^Souper/ })).toHaveAttribute('aria-expanded', 'false');
 });
 

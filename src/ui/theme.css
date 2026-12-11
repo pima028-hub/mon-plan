@@ -81,3 +81,49 @@ h1 { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -.5px; 
 .info { background: var(--infobg); color: var(--info); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
 .actions { display: flex; gap: 10px; } .actions .btn { flex: 1; height: 48px; font-size: 16px; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 80px); background: var(--l1); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; max-width: 90%; }
+
+/* Jalons 2 à 6 */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 22px; background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--acc); flex-shrink: 0; }
+.sess-btn { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--acc); font-weight: 500; min-height: 36px; padding: 4px 0; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { border-radius: 10px; height: 36px; padding: 0 12px; font-size: 14px; font-weight: 600; background: var(--card); color: var(--l1); }
+.sheet .pill { background: var(--card); }
+.pill.on { background: var(--acc); color: #fff; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper button { width: 44px; height: 36px; border-radius: 10px; background: var(--fill); font-size: 20px; font-weight: 600; color: var(--l1); }
+.stepper b { min-width: 72px; text-align: center; font-size: 17px; }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 0.5px solid var(--sep); min-height: 52px; }
+.set-row:first-child { border-top: 0; }
+.set-row .t { font-size: 15px; } .set-row .s { font-size: 12px; color: var(--l2); margin-top: 2px; }
+.supp { background: var(--card); border-radius: 16px; overflow: hidden; }
+.line { padding: 10px 16px; border-top: 0.5px solid var(--sep); font-size: 15px; display: flex; justify-content: space-between; gap: 10px; }
+.line small { display: block; font-size: 12px; color: var(--l2); margin-top: 2px; }
+.race { background: var(--infobg); color: var(--info); border-radius: 16px; padding: 14px 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.race b { font-size: 16px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--info); background: var(--infobg); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.meal-foot { display: flex; border-top: 0.5px solid var(--sep); }
+.meal-foot .add { border-top: 0; flex: 1; }
+.meal-foot .more { width: 56px; color: var(--acc); font-size: 20px; font-weight: 700; min-height: 44px; }
+.imp-card { background: var(--warnbg); }
+.check { width: 24px; height: 24px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; border: 2px solid var(--sep2); }
+.check.on { background: var(--acc); border-color: var(--acc); }
+.shop { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 0.5px solid var(--sep); min-height: 52px; width: 100%; text-align: left; }
+.shop:first-child { border-top: 0; }
+.shop .nm { flex: 1; font-size: 15px; } .shop .q { font-weight: 600; color: var(--acc); white-space: nowrap; }
+.shop.done .nm, .shop.done .q { color: var(--l4); text-decoration: line-through; }
+.home-in { width: 80px; height: 36px; border-radius: 8px; border: 0; background: var(--fill); text-align: right; padding: 0 8px; font-size: 16px; }
+.days7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.days7 button { height: 50px; border-radius: 10px; background: var(--card); font-size: 15px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.days7 button small { font-size: 11px; font-weight: 500; color: var(--l2); }
+.days7 button.on { background: var(--acc); color: #fff; } .days7 button.on small { color: #fff; }
+.week-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 0.5px solid var(--sep); min-height: 52px; width: 100%; text-align: left; font-size: 15px; }
+.week-row:first-child { border-top: 0; }
+.hscroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.hscroll .pill { flex-shrink: 0; }
+.var-card { background: var(--card); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+.var-card.sel { outline: 2px solid var(--acc); }
+.err { color: var(--warn); font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+.grid2 > * { min-width: 0; } .field input { width: 100%; }

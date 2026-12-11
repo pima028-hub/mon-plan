@@ -27,14 +27,14 @@ test('exporter, revenir au v7, restaurer', async ({ page }, info) => {
 
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Revenir au plan v7' }).click();
-  await page.getByRole('button', { name: "Aujourd'hui" }).click();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(total(page)).toContainText('2 141');
 
   await page.getByRole('button', { name: 'Réglages' }).click();
   page.once('dialog', (d) => d.accept());
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles(file);
   await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée');
-  await page.getByRole('button', { name: "Aujourd'hui" }).click();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(total(page)).toHaveText(edited!);
 });
 
@@ -48,6 +48,6 @@ test('fichier invalide : message, rien ne change', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Réglages' }).click();
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles(bad);
   await expect(page.getByRole('alert')).toHaveText('Ce fichier n’est pas une sauvegarde Mon plan.');
-  await page.getByRole('button', { name: "Aujourd'hui" }).click();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(total(page)).toHaveText(edited!);
 });
